@@ -1,0 +1,719 @@
+Perfect Meet 👍. Haan, mujhe poora idea samajh aa gaya hai. Is baar hum **poore project ko scratch se properly, clean structure ke saath** banayenge aur pehle wali mistakes (missing labels, frame-level leakage, label mismatch, memory issues, etc.) avoid karenge.
+
+---
+
+# 🎯 Final Project Goal
+
+Input:
+
+```text
+DAiSEE Videos
+```
+
+Output:
+
+```text
+Boredom
+Engagement
+Confusion
+Frustration
+(+ Optional Gender)
+```
+
+using:
+
+```text
+MediaPipe FaceMesh
+83 landmarks
+x,y coordinates
+30 frames/video
+Video-level features
+Machine Learning
+GUI
+```
+
+---
+
+# 📂 Project Structure
+
+Path:
+
+```text
+C:\Users\jainish\Desktop\MEET PROJECT\DAiSEE_Project
+```
+
+Recommended structure:
+
+```text
+DAiSEE_Project
+│
+├── Dataset
+│   ├── Videos
+│   ├── Labels
+│   └── Gender_Clips
+│
+├── Metadata
+│
+├── Features
+│   ├── Raw_Features
+│   ├── Final_Features
+│   └── Video_Level_Features
+│
+├── Models
+│
+├── Reports
+│
+├── GUI
+│
+└── Notebooks
+```
+
+---
+
+# 🚀 Complete Pipeline
+
+---
+
+# STEP 1
+
+## Load DAiSEE Dataset
+
+Path:
+
+```text
+C:\Users\jainish\Desktop\DAISEE
+```
+
+Contains:
+
+### Videos
+
+### Labels
+
+### Gender Clips
+
+---
+
+# STEP 2
+
+## Load Labels
+
+Original labels:
+
+```text
+ClipID
+Boredom
+Engagement
+Confusion
+Frustration
+```
+
+Values:
+
+```text
+0 = Very Low
+1 = Low
+2 = High
+3 = Very High
+```
+
+---
+
+# STEP 3
+
+## Create Dominant Emotion Labels
+
+Sir's instruction:
+
+> Take emotion having highest value.
+
+Example:
+
+| B | E | C | F |
+| - | - | - | - |
+| 1 | 3 | 0 | 0 |
+
+↓
+
+```text
+DominantEmotion = Engagement
+Emotion_Label = 2
+```
+
+Example:
+
+| B | E | C | F |
+| - | - | - | - |
+| 3 | 1 | 1 | 0 |
+
+↓
+
+```text
+DominantEmotion = Boredom
+Emotion_Label = 1
+```
+
+Final CSV:
+
+```text
+ClipID
+DominantEmotion
+Emotion_Label
+```
+
+---
+
+# STEP 4
+
+## Check Missing Labels
+
+Earlier we detected:
+
+### Missing videos
+
+### NaN labels
+
+### Label mismatch
+
+This time:
+
+We will:
+
+### Remove NaN
+
+### Remove videos without labels
+
+### Keep only valid videos
+
+So no errors:
+
+```python
+IntCastingNaNError
+FileNotFoundError
+Merge Error
+```
+
+will come.
+
+---
+
+# STEP 5
+
+## Frame Sampling
+
+DAiSEE:
+
+Approximately:
+
+```text
+300 frames/video
+```
+
+Sir said:
+
+> Don't use all 300.
+
+Use:
+
+```text
+30 frames/video
+```
+
+using:
+
+# Systematic Sampling
+
+---
+
+## Example
+
+300 frames
+
+↓
+
+step:
+
+```text
+300 / 30 = 10
+```
+
+Frames selected:
+
+```text
+0
+10
+20
+30
+40
+...
+290
+```
+
+Advantages:
+
+✅ Entire video covered
+
+✅ Fast
+
+✅ Less storage
+
+✅ Temporal information preserved
+
+---
+
+# Metadata
+
+```text
+ClipID
+frame_no
+video_path
+```
+
+---
+
+# STEP 6
+
+## MediaPipe FaceMesh
+
+We will use:
+
+```text
+MediaPipe FaceMesh
+```
+
+with:
+
+```text
+refine_landmarks=True
+```
+
+---
+
+# STEP 7
+
+## Landmark Selection
+
+Sir said:
+
+> Use only important landmarks.
+
+We selected:
+
+```text
+83 landmarks
+```
+
+covering:
+
+### Eyes
+
+### Eyebrows
+
+### Lips
+
+### Iris
+
+### Face contour
+
+---
+
+# STEP 8
+
+## Coordinate Extraction
+
+For every landmark:
+
+Take:
+
+```text
+x coordinate
+y coordinate
+```
+
+Therefore:
+
+Per frame:
+
+```text
+83 × 2
+=
+166 features
+```
+
+---
+
+# IMPORTANT CHANGE
+
+Earlier:
+
+```text
+1 row
+=
+1 frame
+```
+
+Sir said:
+
+> Wrong.
+
+Because:
+
+All 30 frames belong to:
+
+```text
+ONE VIDEO
+ONE EMOTION
+```
+
+Model was treating:
+
+Frame1
+
+Frame2
+
+Frame3
+
+as separate samples.
+
+This loses temporal information.
+
+---
+
+# New Method
+
+Per frame:
+
+```text
+166 features
+```
+
+30 frames:
+
+```text
+166 × 30
+=
+4980 features
+```
+
+Therefore:
+
+# One row = One video
+
+Structure:
+
+```text
+ClipID
+
+Frame1_x0
+Frame1_y0
+...
+
+Frame30_y477
+
+DominantEmotion
+Emotion_Label
+```
+
+Final shape:
+
+```text
+Videos × 4980 features
+```
+
+This is exactly what sir asked.
+
+---
+
+# STEP 9
+
+## Feature Engineering
+
+We will also add:
+
+### EAR
+
+Eye Aspect Ratio
+
+Useful for:
+
+```text
+Sleepiness
+Attention
+Engagement
+```
+
+---
+
+### MAR
+
+Mouth Aspect Ratio
+
+Useful for:
+
+```text
+Yawning
+Boredom
+Fatigue
+```
+
+---
+
+### Gaze Features
+
+Useful for:
+
+```text
+Screen Attention
+Looking Away
+Engagement
+```
+
+---
+
+# Final features per frame
+
+Approximately:
+
+```text
+176-180+
+```
+
+Depending on added features.
+
+Then:
+
+```text
+Total Features
+=
+(Frame Features)
+×
+30
+```
+
+---
+
+# STEP 10
+
+## Normalization
+
+We already discussed:
+
+### Nose Centering
+
+Landmark:
+
+```text
+1
+```
+
+becomes:
+
+```text
+(0,0)
+```
+
+---
+
+### Inter-Eye Scaling
+
+Coordinates divided by:
+
+```text
+distance(left_eye,right_eye)
+```
+
+Benefits:
+
+✅ Scale invariant
+
+✅ Camera distance invariant
+
+✅ Face size invariant
+
+---
+
+# STEP 11
+
+## Dataset Split
+
+Use:
+
+```text
+GroupShuffleSplit
+```
+
+Reason:
+
+No leakage.
+
+Frames of same video cannot be in:
+
+Train
+
+and
+
+Validation.
+
+---
+
+# STEP 12
+
+## Machine Learning Models
+
+We can test:
+
+### Random Forest
+
+### Extra Trees
+
+### CatBoost
+
+### XGBoost
+
+### SVM
+
+Final model will be selected based on:
+
+```text
+Accuracy
+Macro F1
+Weighted F1
+Clip F1
+```
+
+---
+
+# STEP 13
+
+## GUI
+
+Options:
+
+### Upload Image
+
+### Upload Video
+
+### Webcam
+
+Output:
+
+```text
+Gender
+Dominant Emotion
+Boredom
+Engagement
+Confusion
+Frustration
+```
+
+---
+
+# About Gender Clip File
+
+You asked:
+
+> Should we use Gender Clips?
+
+My recommendation:
+
+### YES, keep the file.
+
+But:
+
+### Do NOT use gender as an input feature.
+
+Reason:
+
+Gender information is not required for predicting emotions and can introduce bias.
+
+Instead:
+
+Use it only for:
+
+```text
+Display:
+Boy
+Girl
+```
+
+in GUI.
+
+Example:
+
+```text
+Student : Female
+
+Boredom : High
+Engagement : Low
+Confusion : Medium
+Frustration : Low
+```
+
+This looks good in presentation.
+
+---
+
+# Final Pipeline
+
+```text
+DAiSEE Dataset
+        ↓
+Load Videos + Labels + Gender Files
+        ↓
+Remove Missing Labels
+        ↓
+Create Dominant Emotion Labels
+        ↓
+Systematic Sampling
+(30 Frames per Video)
+        ↓
+Metadata Creation
+        ↓
+MediaPipe FaceMesh
+(83 Landmarks)
+        ↓
+Extract X,Y Coordinates
+(83 × 2 = 166 Features/Frame)
+        ↓
+EAR + MAR + Gaze
+        ↓
+Normalize Coordinates
+        ↓
+Combine 30 Frames
+(166 × 30 = 4980 Features/Video)
+        ↓
+Merge Labels
+        ↓
+Train/Test Split
+(GroupShuffleSplit)
+        ↓
+Train ML Models
+(RF, ExtraTrees, CatBoost, XGBoost, SVM)
+        ↓
+Select Best Model
+        ↓
+GUI
+(Image + Video + Webcam)
+        ↓
+Student Engagement & Emotion Prediction
+```
+
+---
+
+I would start the implementation in this order:
+
+### Notebook 01 → Project Setup + Folder Creation
+
+### Notebook 02 → Label Cleaning + Dominant Labels
+
+### Notebook 03 → 30 Frame Sampling + Metadata
+
+### Notebook 04 → MediaPipe Feature Extraction
+
+### Notebook 05 → Video-Level Feature Creation (×30)
+
+### Notebook 06 → Training & Evaluation
+
+### Notebook 07 → GUI
+
+This order will keep the entire project clean and reproducible. 🚀

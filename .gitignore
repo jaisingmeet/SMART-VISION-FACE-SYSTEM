@@ -1,0 +1,33 @@
+# Large model files (too big for GitHub, .zip versions committed instead)
+Models/emotion_model.pkl
+Models/ExtraTrees_Tuned_VideoLevel_30Frames.pkl
+
+# Other large .pkl model files
+Models/ExtraTrees_VideoLevel_30Frames.pkl
+Models/RF_VideoLevel_30Frames.pkl
+
+# Dataset (too large for GitHub)
+Dataset/
+
+# Python virtual environments
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# CatBoost training info (generated)
+catboost_info/
+
+# Large intermediate feature/training CSVs (not needed for deployment)
+Features/
+Models/Prepared_Data/X_train.csv
+Models/Prepared_Data/X_test.csv
+# Large intermediate feature/training CSVs (not needed for deployment)
+Features/
+Models/Prepared_Data/X_train.csv
+Models/Prepared_Data/X_test.csv
